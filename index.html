@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人类全学科技树 · Knowledge Tree</title>
+<style>
+/* ============================================================
+   CSS Reset & Variables
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cat-natural:#4A90D9;--cat-social:#F5A623;--cat-humanities:#9B59B6;
+  --cat-engineering:#5D6D7E;--cat-medicine:#E74C3C;--cat-agriculture:#27AE60;
+  --cat-management:#F1C40F;--cat-interdisc:#1ABC9C;
+  --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-tertiary:#1c2333;
+  --text-primary:#e6e6e6;--text-secondary:#8b949e;--text-muted:#555;
+  --border:#30363d;--accent:#58a6ff;--glow:0 0 15px currentColor;
+  --transition:0.25s cubic-bezier(0.4,0,0.2,1);
+  --panel-width:420px;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;
+  background:var(--bg-primary);color:var(--text-primary);
+  width:100vw;height:100vh;overflow:hidden;user-select:none;
+}
+
+/* Top Bar */
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:100;height:48px;
+  background:var(--bg-secondary);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:16px;
+}
+#topbar h1{font-size:18px;font-weight:700;white-space:nowrap;background:linear-gradient(135deg,#58a6ff,#1ABC9C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+#search-box{flex:1;max-width:400px;position:relative}
+#search-box input{
+  width:100%;height:34px;border-radius:17px;border:1px solid var(--border);
+  background:var(--bg-primary);color:var(--text-primary);padding:0 36px 0 16px;
+  font-size:14px;outline:none;transition:var(--transition);
+}
+#search-box input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(88,166,255,0.2)}
+#search-box .clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-secondary);font-size:16px;display:none}
+#search-box .clear.visible{display:block}
+.top-stats{font-size:13px;color:var(--text-secondary);white-space:nowrap}
+
+/* Graph Area */
+#graph-container{position:fixed;top:48px;left:0;right:var(--panel-width,0);bottom:40px;cursor:grab}
+#graph-container.grabbing{cursor:grabbing}
+#graph-container.panel-open{right:var(--panel-width)}
+#graph-svg{width:100%;height:100%}
+
+/* Node styles */
+.node{cursor:pointer;transition:fill 0.4s,stroke 0.4s,opacity 0.3s,r 0.3s}
+.node.unlit{opacity:0.7}
+.node.lit{filter:url(#glow);opacity:1}
+.node-label{font-size:11px;fill:#555;pointer-events:none;text-anchor:middle;dominant-baseline:central;font-family:sans-serif;transition:fill 0.4s}
+.node-label.lit{fill:var(--text-primary);font-weight:600}
+.node-label.hidden{display:none}
+
+.link{stroke:#30363d;stroke-width:1;stroke-opacity:0.5}
+.cross-link{stroke-dasharray:4 3;stroke-width:1.2;stroke-opacity:0.3;fill:none}
+
+/* Category bg */
+.cat-sectors{pointer-events:none;opacity:0.04}
+
+/* Detail Panel */
+#detail-panel{
+  position:fixed;top:48px;right:0;bottom:40px;width:var(--panel-width);
+  background:var(--bg-secondary);border-left:1px solid var(--border);
+  transform:translateX(100%);transition:transform var(--transition);
+  z-index:50;overflow-y:auto;padding:0;
+}
+#detail-panel.open{transform:translateX(0)}
+#detail-panel .panel-inner{padding:20px}
+#detail-panel .close-btn{
+  position:sticky;top:0;float:right;width:32px;height:32px;
+  background:none;border:none;color:var(--text-secondary);font-size:24px;
+  cursor:pointer;line-height:1;z-index:1;
+}
+#detail-panel .node-emoji{font-size:48px;display:block;margin-bottom:8px}
+#detail-panel .node-name{font-size:22px;font-weight:700;margin-bottom:4px}
+#detail-panel .node-name-en{font-size:14px;color:var(--text-secondary);margin-bottom:12px}
+#detail-panel .lit-badge{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;
+  font-size:12px;font-weight:600;margin-bottom:16px;
+}
+#detail-panel .lit-badge.lit{background:rgba(39,174,96,0.15);color:#27AE60}
+#detail-panel .lit-badge.unlit{background:rgba(139,148,158,0.1);color:var(--text-secondary)}
+#detail-panel section{margin-bottom:16px}
+#detail-panel section h3{font-size:13px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;letter-spacing:1px}
+#detail-panel .concept-tags{display:flex;flex-wrap:wrap;gap:6px}
+#detail-panel .concept-tag{padding:4px 10px;border-radius:6px;font-size:12px;background:var(--bg-tertiary);color:var(--text-primary);border:1px solid var(--border)}
+#detail-panel .figures-list{list-style:none}
+#detail-panel .figures-list li{padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+#detail-panel .figures-list .fig-name{font-weight:600;color:var(--accent)}
+#detail-panel .resource-item{display:block;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--accent);text-decoration:none;background:rgba(88,166,255,0.05);margin-bottom:4px}
+#detail-panel .resource-item:hover{background:rgba(88,166,255,0.12)}
+#detail-panel .btn{
+  display:block;width:100%;padding:12px;border-radius:8px;font-size:15px;
+  font-weight:600;cursor:pointer;border:none;text-align:center;margin-bottom:8px;
+  transition:var(--transition);
+}
+#detail-panel .btn-primary{background:var(--accent);color:#fff}
+#detail-panel .btn-primary:hover{filter:brightness(1.15)}
+#detail-panel .btn-secondary{background:var(--bg-tertiary);color:var(--text-primary);border:1px solid var(--border)}
+#detail-panel .btn-wiki{background:#2d333b;color:var(--text-secondary);border:1px solid var(--border)}
+
+/* Bottom Legend */
+#legend{
+  position:fixed;bottom:0;left:0;right:0;height:40px;
+  background:var(--bg-secondary);border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:12px;overflow-x:auto;
+  z-index:100;font-size:12px;
+}
+#legend .cat-item{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;padding:2px 8px;border-radius:4px;transition:var(--transition)}
+#legend .cat-item:hover{background:var(--bg-tertiary)}
+#legend .cat-item.hidden{opacity:0.4}
+#legend .cat-dot{width:10px;height:10px;border-radius:50%}
+#legend .cat-progress{font-size:11px;color:var(--text-muted)}
+#legend .divider{width:1px;height:20px;background:var(--border);margin:0 4px}
+#progress-bar{flex:1;height:6px;background:var(--bg-primary);border-radius:3px;overflow:hidden;min-width:80px;max-width:200px;margin-left:auto}
+#progress-bar .fill{height:100%;background:var(--accent);border-radius:3px;transition:width 0.5s}
+
+/* Context Menu */
+#context-menu{
+  position:fixed;z-index:200;background:var(--bg-tertiary);border:1px solid var(--border);
+  border-radius:8px;padding:4px 0;min-width:180px;display:none;box-shadow:0 8px 24px rgba(0,0,0,0.4);
+}
+#context-menu .ctx-item{
+  padding:8px 16px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background 0.1s;
+}
+#context-menu .ctx-item:hover{background:rgba(88,166,255,0.1)}
+#context-menu .ctx-sep{height:1px;background:var(--border);margin:4px 0}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:60px;left:50%;transform:translateX(-50%);z-index:300;
+  background:var(--bg-tertiary);color:var(--text-primary);padding:12px 24px;
+  border-radius:8px;font-size:14px;border:1px solid var(--border);
+  opacity:0;transition:opacity 0.3s;pointer-events:none;
+}
+#toast.show{opacity:1}
+#toast.success{border-color:#27AE60;color:#27AE60}
+
+/* Tooltip */
+#tooltip{
+  position:fixed;z-index:150;pointer-events:none;opacity:0;
+  background:var(--bg-tertiary);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;font-size:13px;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,0.3);
+  transition:opacity 0.15s;
+}
+#tooltip.visible{opacity:1}
+#tooltip .tt-name{font-weight:700;font-size:14px}
+#tooltip .tt-en{color:var(--text-secondary);font-size:11px}
+#tooltip .tt-status{font-size:11px;margin-top:4px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Responsive */
+@media(max-width:800px){
+  :root{--panel-width:100vw}
+  #detail-panel.open{right:0}
+  #topbar h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div id="topbar">
+  <h1>🧬 人类全学科技树</h1>
+  <div id="search-box"><input type="text" id="search-input" placeholder="搜索学科... (名称/关键词/人物)"><span class="clear" id="search-clear">✕</span></div>
+  <span class="top-stats" id="global-stats">已点亮: 0/0</span>
+  <button onclick="window.exportState()" style="background:var(--bg-tertiary);border:1px solid var(--border);color:var(--text-secondary);padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap">📤 导出</button>
+  <button onclick="window.importState()" style="background:var(--bg-tertiary);border:1px solid var(--border);color:var(--text-secondary);padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap">📥 导入</button>
+</div>
+
+<!-- Breadcrumb / depth control -->
+<div id="breadcrumb-bar" style="display:none;position:fixed;top:48px;left:0;right:0;height:32px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:8px;z-index:99;font-size:13px">
+  <span style="color:var(--text-muted)">📍</span>
+  <span id="breadcrumb-path" style="color:var(--accent)"></span>
+  <span style="flex:1"></span>
+  <button id="btn-depth-down" style="background:var(--bg-primary);border:1px solid var(--border);color:var(--text-secondary);padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px" title="减少可见层级">◀ 收</button>
+  <span id="depth-label" style="color:var(--text-secondary);font-size:11px;min-width:40px;text-align:center">2层</span>
+  <button id="btn-depth-up" style="background:var(--bg-primary);border:1px solid var(--border);color:var(--text-secondary);padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px" title="增加可见层级">展 ▶</button>
+</div>
+
+<!-- Graph Area -->
+<div id="graph-container" style="top:48px"><svg id="graph-svg"></svg></div>
+
+<!-- Detail Panel -->
+<div id="detail-panel">
+  <button class="close-btn" id="panel-close">✕</button>
+  <div class="panel-inner" id="panel-content"></div>
+</div>
+
+<!-- Legend / Progress -->
+<div id="legend">
+  <span style="font-weight:600;color:var(--text-muted)">分类:</span>
+  <div id="legend-cats"></div>
+  <div class="divider"></div>
+  <span style="color:var(--text-muted)">总进度</span>
+  <div id="progress-bar"><div class="fill" id="progress-fill" style="width:0%"></div></div>
+  <span id="progress-text" style="font-size:11px;color:var(--text-muted)">0%</span>
+</div>
+
+<!-- Context Menu -->
+<div id="context-menu"></div>
+
+<!-- Tooltip -->
+<div id="tooltip"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- SVG Filters -->
+<svg style="position:absolute;width:0;height:0"><defs>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="3" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs></svg>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+// ============================================================
+// CONFIG & STATE
+// ============================================================
+const CONFIG = {
+  categories: [
+    {id:"nat",    name_zh:"自然科学",emoji:"🔬",color:"#4A90D9",bgColor:"rgba(74,144,217,0.06)"},
+    {id:"agr",    name_zh:"农业科学",emoji:"🌾",color:"#27AE60",bgColor:"rgba(39,174,96,0.06)"},
+    {id:"med",    name_zh:"医药科学",emoji:"🏥",color:"#E74C3C",bgColor:"rgba(231,76,60,0.06)"},
+    {id:"eng",    name_zh:"工程与技术科学",emoji:"⚙️",color:"#5D6D7E",bgColor:"rgba(93,109,126,0.06)"},
+    {id:"hum",    name_zh:"人文与社会科学",emoji:"📜",color:"#9B59B6",bgColor:"rgba(155,89,182,0.06)"},
+  ],
+  sectorAngleRange: 2.8,
+};
+
+// State
+let litNodes = new Set();
+let litTimestamps = {};
+let selectedNodeId = null;
+let focusNodeId = null; // drill-down focus: null=top view, set=zoomed into branch
+let maxVisibleDepth = 2; // 0=all, 1=cat only, 2=cat+level1, 3=+level2, etc.
+let viewSettings = { showCrossConnections:true, showOnlyLit:false, labelVisibility:"all" };
+let expandedNodes = new Set();
+
+// Visible nodes: respect focus mode, depth cap, and expand state
+function getVisibleNodes(){
+  const visible = new Set();
+
+  if(focusNodeId){
+    // ── Focus/drill-down mode ──
+    // Show: parent chain (for breadcrumb context) + focus node + its direct children
+    let p = focusNodeId;
+    while(p && DATA.nodes[p]){
+      visible.add(p);
+      p = DATA.nodes[p].parent;
+    }
+    const fn = DATA.nodes[focusNodeId];
+    if(fn && fn.children){
+      fn.children.forEach(cid => visible.add(cid));
+    }
+    return visible;
+  }
+
+  // ── Normal mode ──
+  nodeList.forEach(n=>{
+    if(n.level === 0){visible.add(n.id);return;}
+    if(maxVisibleDepth > 0 && n.level >= maxVisibleDepth)return;
+    // Level 1-2+ visible based on expand state
+    let allExpanded = true;
+    let p = n.parent;
+    while(p && DATA.nodes[p] && DATA.nodes[p].level >= 1){
+      if(!expandedNodes.has(p)){allExpanded=false;break;}
+      p = DATA.nodes[p].parent;
+    }
+    if(allExpanded)visible.add(n.id);
+  });
+  return visible;
+}
+function getVisibleNodeList(){return nodeList.filter(n=>getVisibleNodes().has(n.id));}
+function getVisibleLinks(){
+  const vn = getVisibleNodes();
+  return parentChildLinks.filter(l=>{
+    const sid = l.source.id || l.source;
+    const tid = l.target.id || l.target;
+    return vn.has(sid) && vn.has(tid);
+  });
+}
+function getVisibleCrossLinks(){
+  const vn = getVisibleNodes();
+  return crossLinks.filter(l=>{
+    const sid = l.source.id || l.source;
+    const tid = l.target.id || l.target;
+    return vn.has(sid) && vn.has(tid);
+  });
+}
+function hasHiddenChildren(nodeId){
+  const node = DATA.nodes[nodeId];
+  if(!node || !node.children.length)return false;
+  return node.children.some(cid=>!getVisibleNodes().has(cid));
+}
+
+// Load state
+try{
+  const saved = localStorage.getItem('hkt_lit_nodes');
+  if(saved){litNodes=new Set(JSON.parse(saved));}
+  const ts = localStorage.getItem('hkt_lit_timestamps');
+  if(ts){litTimestamps=JSON.parse(ts);}
+  const vs = localStorage.getItem('hkt_view_settings');
+  if(vs){Object.assign(viewSettings,JSON.parse(vs));}
+  const ex = localStorage.getItem('hkt_expanded');
+  if(ex){expandedNodes=new Set(JSON.parse(ex));}
+}catch(e){console.warn('Failed to load state:',e)}
+
+function saveState(){
+  try{
+    localStorage.setItem('hkt_lit_nodes',JSON.stringify([...litNodes]));
+    localStorage.setItem('hkt_lit_timestamps',JSON.stringify(litTimestamps));
+    localStorage.setItem('hkt_view_settings',JSON.stringify(viewSettings));
+    localStorage.setItem('hkt_expanded',JSON.stringify([...expandedNodes]));
+  }catch(e){}
+}
+
+// ============================================================
+// DATA — Complete Discipline Tree (8 categories, ~350 nodes)
+// ============================================================
+const DATA = (function buildData(){
+  const nodes={},crossConnections=[];
+  function N(id,parent,level,name_zh,name_en,emoji,desc,keyConcepts,figures,learningPath,resources,_,tags,color){
+    nodes[id]={id,parent,level,name_zh,name_en,emoji:emoji||"📚",description_zh:desc||"",keyConcepts:keyConcepts||[],famousFigures:figures||[],learningPath:learningPath||[],resources:resources||[],tags:tags||[],color:color||"",children:[]};
+    if(parent&&nodes[parent])nodes[parent].children.push(id);return id;
+  }
+  function X(s,t,l,str){crossConnections.push({source:s,target:t,label_zh:l||"",strength:str||"medium"});}
+  const C={};CONFIG.categories.forEach(c=>{C[c.id]=c.color;});
+
+  // ═══ A. 自然科学 (110~190) ═══
+  N("nat",null,0,"自然科学","Natural Sciences","🔬","研究物质世界基本规律的科学门类。",[],[],[],[],[],C.nat);
+  N("110","nat",1,"数学","Mathematics","📐","研究数量、结构、变化、空间与信息等概念的学科。",["数论","代数","几何","拓扑","分析","概率"],[{name_zh:"欧几里得",name_en:"Euclid",contribution:"《几何原本》"}],[],[],[],["数学","math"],C.nat);
+  // 110 数学 — 26个二级学科 (GB/T 13745)
+  N("11011","110",2,"数学史","History of Mathematics","📜","",[],[],[],[],[],[],C.nat);
+  N("11014","110",2,"数理逻辑与数学基础","Mathematical Logic & Foundations","🔍","",["集合论","模型论","递归论","证明论"],[],[],[],[],[],C.nat);
+  N("11017","110",2,"数论","Number Theory","🔢","",["素数","同余","丢番图方程","模形式"],[],[],[],[],[],C.nat);
+  N("11021","110",2,"代数学","Algebra","🔣","",["群论","环论","域论","线性代数","表示论"],[],[],[],[],[],C.nat);
+  N("11024","110",2,"代数几何学","Algebraic Geometry","📐","",["代数簇","概形","相交理论"],[],[],[],[],[],C.nat);
+  N("11027","110",2,"几何学","Geometry","📏","",["欧氏几何","非欧几何","微分几何"],[],[],[],[],[],C.nat);
+  N("11031","110",2,"拓扑学","Topology","🕸️","",["点集拓扑","代数拓扑","微分拓扑","纽结理论"],[],[],[],[],[],C.nat);
+  N("11034","110",2,"数学分析","Mathematical Analysis","📈","",["实分析","复分析","测度论"],[],[],[],[],[],C.nat);
+  N("11037","110",2,"非标准分析","Non-standard Analysis","🔬","",[],[],[],[],[],[],C.nat);
+  N("11041","110",2,"函数论","Function Theory","〰️","",["复变函数","特殊函数","逼近论"],[],[],[],[],[],C.nat);
+  N("11044","110",2,"常微分方程","Ordinary Differential Equations","📉","",["定性理论","稳定性","边值问题"],[],[],[],[],[],C.nat);
+  N("11047","110",2,"偏微分方程","Partial Differential Equations","🌊","",["椭圆型","抛物型","双曲型","适定性"],[],[],[],[],[],C.nat);
+  N("11051","110",2,"动力系统","Dynamical Systems","🔄","",["混沌","分岔","遍历论","哈密顿系统"],[],[],[],[],[],C.nat);
+  N("11054","110",2,"积分方程","Integral Equations","📐","",[],[],[],[],[],[],C.nat);
+  N("11057","110",2,"泛函分析","Functional Analysis","∞","",["巴拿赫空间","希尔伯特空间","算子理论"],[],[],[],[],[],C.nat);
+  N("11061","110",2,"计算数学","Computational Mathematics","💻","",["数值分析","有限元","优化算法"],[],[],[],[],[],C.nat);
+  N("11064","110",2,"概率论","Probability Theory","🎲","",["随机过程","极限定理","随机分析"],[],[],[],[],[],C.nat);
+  N("11067","110",2,"数理统计学","Mathematical Statistics","📊","",["估计理论","假设检验","贝叶斯统计"],[],[],[],[],[],C.nat);
+  N("11071","110",2,"应用统计数学","Applied Statistical Mathematics","📈","",["回归分析","多元统计","时间序列"],[],[],[],[],[],C.nat);
+  N("11074","110",2,"运筹学","Operations Research","⚙️","",["线性规划","排队论","博弈论","决策分析"],[],[],[],[],[],C.nat);
+  N("11077","110",2,"组合数学","Combinatorics","🧩","",["图论","计数","组合设计"],[],[],[],[],[],C.nat);
+  N("11081","110",2,"离散数学","Discrete Mathematics","🔲","",["集合论","图论","组合"],[],[],[],[],[],C.nat);
+  N("11084","110",2,"模糊数学","Fuzzy Mathematics","🌫️","",["模糊集合","模糊逻辑","模糊测度"],[],[],[],[],[],C.nat);
+  N("11085","110",2,"计算机数学","Computer Mathematics","💻","",["符号计算","自动推理"],[],[],[],[],[],C.nat);
+  N("11087","110",2,"应用数学","Applied Mathematics","🔧","",["数学建模","数学物理方法"],[],[],[],[],[],C.nat);
+  N("11099","110",2,"数学其他学科","Mathematics (Other)","📚","",[],[],[],[],[],[],C.nat);
+  N("120","nat",1,"信息科学与系统科学","Information & Systems Science","📡","研究信息的获取、处理、传输和系统行为的科学。",["信息论","控制论","系统论","人工智能基础","复杂系统"],[{name_zh:"香农",name_en:"Shannon",contribution:"信息论"},{name_zh:"维纳",name_en:"Wiener",contribution:"控制论"}],[],[],[],["信息","系统","控制"],C.nat);
+  N("130","nat",1,"力学","Mechanics","🏹","研究物体机械运动规律的科学。",["理论力学","固体力学","流体力学","爆炸力学","生物力学"],[{name_zh:"牛顿",name_en:"Newton",contribution:"经典力学"}],[],[],[],["力学","运动","力"],C.nat);
+  N("140","nat",1,"物理学","Physics","⚛️","研究物质、能量、时空及其相互作用的基础科学。",["理论物理","凝聚态","光学","声学","等离子体"],[{name_zh:"爱因斯坦",name_en:"Einstein",contribution:"相对论"},{name_zh:"麦克斯韦",name_en:"Maxwell",contribution:"电磁理论"}],[],[],[],["物理","量子","相对论"],C.nat);
+  // 140 物理学 — 16个二级学科 (GB/T 13745)
+  N("14010","140",2,"物理学史","History of Physics","📜","",[],[],[],[],[],[],C.nat);
+  N("14015","140",2,"理论物理学","Theoretical Physics","🔬","",["量子场论","广义相对论","统计物理","弦论"],[],[],[],[],[],C.nat);
+  N("14020","140",2,"声学","Acoustics","🔊","",["超声","水声","建筑声学","噪声控制"],[],[],[],[],[],C.nat);
+  N("14025","140",2,"热学","Thermology","🔥","",["热力学","传热学","热物性"],[],[],[],[],[],C.nat);
+  N("14030","140",2,"光学","Optics","💡","",["几何光学","波动光学","量子光学","激光"],[],[],[],[],[],C.nat);
+  N("14035","140",2,"电磁学","Electromagnetism","⚡","",["静电场","磁场","电磁波","电动力学"],[],[],[],[],[],C.nat);
+  N("14040","140",2,"无线电物理","Radio Physics","📡","",["天线","传播","微波"],[],[],[],[],[],C.nat);
+  N("14045","140",2,"电子物理学","Electron Physics","⚛️","",["电子发射","气体放电","表面物理"],[],[],[],[],[],C.nat);
+  N("14050","140",2,"凝聚态物理学","Condensed Matter Physics","💎","",["超导","半导体","纳米结构","拓扑绝缘体"],[],[],[],[],[],C.nat);
+  N("14055","140",2,"等离子体物理学","Plasma Physics","🌌","",["磁流体","惯性约束","空间等离子体"],[],[],[],[],[],C.nat);
+  N("14060","140",2,"原子分子物理学","Atomic & Molecular Physics","🔬","",["原子结构","分子光谱","碰撞"],[],[],[],[],[],C.nat);
+  N("14065","140",2,"原子核物理学","Nuclear Physics","☢️","",["核结构","核反应","放射性"],[],[],[],[],[],C.nat);
+  N("14070","140",2,"高能物理学","High Energy Physics","💥","",["粒子物理","宇宙线","加速器"],[],[],[],[],[],C.nat);
+  N("14075","140",2,"计算物理学","Computational Physics","💻","",["数值模拟","蒙特卡洛","分子动力学"],[],[],[],[],[],C.nat);
+  N("14080","140",2,"应用物理学","Applied Physics","🔧","",["半导体物理","薄膜","仪器物理"],[],[],[],[],[],C.nat);
+  N("14099","140",2,"物理学其他学科","Physics (Other)","📚","",[],[],[],[],[],[],C.nat);
+  N("150","nat",1,"化学","Chemistry","🧪","研究物质组成、结构、性质和变化规律的科学。",["无机化学","有机化学","物理化学","分析化学","高分子"],[{name_zh:"门捷列夫",name_en:"Mendeleev",contribution:"元素周期表"}],[],[],[],["化学","反应","分子"],C.nat);
+  // 150 化学 — 13个二级学科 (GB/T 13745)
+  N("15010","150",2,"化学史","History of Chemistry","📜","",[],[],[],[],[],[],C.nat);
+  N("15015","150",2,"无机化学","Inorganic Chemistry","🪨","",["配位化学","过渡金属","稀土化学"],[],[],[],[],[],C.nat);
+  N("15020","150",2,"有机化学","Organic Chemistry","🏗️","",["官能团","反应机理","立体化学","合成方法"],[],[],[],[],[],C.nat);
+  N("15025","150",2,"分析化学","Analytical Chemistry","🔍","",["色谱","质谱","光谱","电分析"],[],[],[],[],[],C.nat);
+  N("15030","150",2,"物理化学","Physical Chemistry","⚡","",["热力学","动力学","量子化学","电化学"],[],[],[],[],[],C.nat);
+  N("15035","150",2,"化学物理学","Chemical Physics","⚛️","",["分子光谱","反应动力学","表面化学"],[],[],[],[],[],C.nat);
+  N("15040","150",2,"高分子物理","Polymer Physics","🧶","",["高分子结构","高分子溶液","高分子力学"],[],[],[],[],[],C.nat);
+  N("15045","150",2,"高分子化学","Polymer Chemistry","🧪","",["聚合反应","高分子合成","功能高分子"],[],[],[],[],[],C.nat);
+  N("15050","150",2,"核化学","Nuclear Chemistry","☢️","",["放射性学","核燃料化学","同位素化学"],[],[],[],[],[],C.nat);
+  N("15055","150",2,"应用化学","Applied Chemistry","🔧","",["精细化工","催化","电镀"],[],[],[],[],[],C.nat);
+  N("15060","150",2,"化学生物学","Chemical Biology","🧬","",["生物催化","化学生物传感","药物化学"],[],[],[],[],[],C.nat);
+  N("15065","150",2,"材料化学","Materials Chemistry","💎","",["无机材料","有机材料","纳米材料化学"],[],[],[],[],[],C.nat);
+  N("15099","150",2,"化学其他学科","Chemistry (Other)","📚","",[],[],[],[],[],[],C.nat);
+  N("160","nat",1,"天文学","Astronomy","🔭","观测和研究天体的位置、运动、结构和演化。",["天体物理","天体测量","射电天文","空间天文","宇宙学"],[{name_zh:"哥白尼",name_en:"Copernicus",contribution:"日心说"}],[],[],[],["天文","宇宙","天体"],C.nat);
+  N("170","nat",1,"地球科学","Earth Science","🌏","研究地球系统各圈层的结构、演化和相互作用。",["地质学","地球物理学","大气科学","海洋科学","地理学"],[{name_zh:"魏格纳",name_en:"Wegener",contribution:"大陆漂移"}],[],[],[],["地球","地质","大气"],C.nat);
+  N("170:geology","170",2,"地质学","Geology","⛰️","",["矿物","岩石","构造","地层","古生物"],[],[],[],[],[],C.nat);
+  N("170:atmos","170",2,"大气科学","Atmospheric Science","🌦️","",["气候学","天气学","大气物理","大气化学"],[],[],[],[],[],C.nat);
+  N("180","nat",1,"生物学","Biology","🧬","研究生命现象和生命活动规律的基础科学。",["遗传学","细胞生物学","分子生物学","生态学","进化论"],[{name_zh:"达尔文",name_en:"Darwin",contribution:"进化论"},{name_zh:"孟德尔",name_en:"Mendel",contribution:"遗传定律"}],[],[],[],["生物","生命","基因"],C.nat);
+  N("180:genetics","180",2,"遗传学","Genetics","🧬","",["基因表达","表观遗传","基因组学","基因编辑"],[],[],[],[],[],C.nat);
+  N("180:ecology","180",2,"生态学","Ecology","🌍","",["种群","群落","生态系统","生物多样性"],[],[],[],[],[],C.nat);
+  N("190","nat",1,"心理学","Psychology","💭","研究心理现象和行为规律的科学。",["认知","情感","行为","人格","社会心理"],[{name_zh:"弗洛伊德",name_en:"Freud",contribution:"精神分析"},{name_zh:"皮亚杰",name_en:"Piaget",contribution:"认知发展"}],[],[],[],["心理","行为","认知"],C.nat);
+
+  // ═══ B. 农业科学 (210~240) ═══
+  N("agr",null,0,"农业科学","Agricultural Sciences","🌾","研究农业生产和农村发展的科学技术门类。",[],[],[],[],[],C.agr);
+  N("210","agr",1,"农学","Agronomy","🌾","研究农作物生产理论与技术的核心农业学科。",["作物栽培","育种","土壤","植物保护","农业生态"],[{name_zh:"袁隆平",name_en:"Yuan Longping",contribution:"杂交水稻"}],[],[],[],["农学","作物","土壤"],C.agr);
+  N("220","agr",1,"林学","Forestry","🌲","研究森林培育、经营、保护和利用的科学。",["森林生态","造林","森林经理","森林保护","园林"],[],[],[],[],["林业","森林","生态"],C.agr);
+  N("230","agr",1,"畜牧、兽医科学","Animal & Veterinary Sciences","🐄","研究畜禽养殖、繁育和疫病防治的学科群。",["动物营养","遗传育种","兽医学","动物生产"],[],[],[],[],["畜牧","兽医","养殖"],C.agr);
+  N("240","agr",1,"水产学","Fisheries Science","🐟","研究水生经济动植物的养殖、捕捞和资源管理。",["水产养殖","渔业资源","捕捞学","水产品加工"],[],[],[],[],["水产","渔业","养殖"],C.agr);
+
+  // ═══ C. 医药科学 (310~360) ═══
+  N("med",null,0,"医药科学","Medical & Pharmaceutical Sciences","🏥","研究人类健康和疾病防治的科学技术门类。",[],[],[],[],[],C.med);
+  N("310","med",1,"基础医学","Basic Medicine","🔬","研究人体结构和功能、疾病发生机制的基础学科。",["人体解剖","生理学","病理学","免疫学","医学遗传"],[{name_zh:"希波克拉底",name_en:"Hippocrates",contribution:"医学之父"}],[],[],[],["基础医学","解剖","生理"],C.med);
+  N("320","med",1,"临床医学","Clinical Medicine","🩺","直接面对患者进行疾病诊断、治疗和预防的学科群。",["内科","外科","妇产科","儿科","影像医学","麻醉"],[],[],[],[],["临床","诊断","治疗"],C.med);
+  N("330","med",1,"预防医学与公共卫生学","Preventive Medicine & Public Health","🛡️","研究疾病预防和人群健康促进的科学。",["流行病学","卫生统计学","环境卫生","职业卫生","营养学"],[],[],[],[],["预防","公共卫生","流行病"],C.med);
+  N("340","med",1,"军事医学与特种医学","Military & Special Medicine","🎖️","研究特殊环境和条件下的医学保障。",["野战医学","航空航天医学","航海医学","法医学"],[],[],[],[],["军事","特种","法医"],C.med);
+  N("350","med",1,"药学","Pharmacy","💊","研究药物发现、开发、生产、分析和使用的学科。",["药物化学","药理学","药剂学","药物分析","临床药学"],[],[],[],[],["药学","药物","制药"],C.med);
+  N("360","med",1,"中医学与中药学","TCM & Chinese Materia Medica","🏮","研究中医理论、诊疗方法和中药的学科。",["中医基础","方剂学","针灸","中药学","中医临床"],[{name_zh:"张仲景",name_en:"Zhang Zhongjing",contribution:"《伤寒杂病论》"}],[],[],[],["中医","中药","针灸"],C.med);
+
+  // ═══ D. 工程与技术科学 (410~630) ═══
+  N("eng",null,0,"工程与技术科学","Engineering & Technology","⚙️","应用科学原理解决实际问题的技术科学门类。",[],[],[],[],[],C.eng);
+  N("410","eng",1,"工程与技术科学基础学科","Engineering Fundamentals","📐","为各工程学科提供理论基础和方法论的学科群。",["工程数学","工程力学","工程物理","标准化","计量学"],[],[],[],[],["工程基础","标准","计量"],C.eng);
+  N("413","eng",1,"信息与系统科学相关工程与技术","Info & Systems Engineering","📡","信息科学与系统工程在工程技术中的应用。",["信息系统工程","系统工程方法论","控制工程","仿真技术"],[],[],[],[],["信息","系统","工程"],C.eng);
+  N("416","eng",1,"自然科学相关工程与技术","Natural Science Related Engineering","🔬","自然科学基础研究成果向工程技术转化的交叉领域。",["生物工程","纳米技术","光学工程","低温工程"],[],[],[],[],["自然科学","交叉","转化"],C.eng);
+  N("420","eng",1,"测绘科学技术","Surveying & Mapping","🗺️","研究地球空间信息获取、处理和应用的技术。",["大地测量","摄影测量","地图制图","GIS","遥感"],[],[],[],[],["测绘","测量","遥感"],C.eng);
+  N("430","eng",1,"材料科学","Materials Science","💎","研究材料结构、性能、制备和应用的科学。",["金属材料","无机非金属","高分子","复合材料","纳米材料"],[],[],[],[],["材料","纳米","复合材料"],C.eng);
+  N("440","eng",1,"矿山工程技术","Mining Engineering","⛏️","研究矿产资源开发与利用的工程技术。",["采矿","选矿","矿山安全","矿井建设","石油工程"],[],[],[],[],["矿山","采矿","石油"],C.eng);
+  N("450","eng",1,"冶金工程技术","Metallurgical Engineering","🔥","研究金属提取、精炼和加工的技术科学。",["钢铁冶金","有色金属","粉末冶金","冶金物理化学"],[],[],[],[],["冶金","金属","炼钢"],C.eng);
+  N("460","eng",1,"机械工程","Mechanical Engineering","🔧","研究机械系统设计、制造和运行的技术科学。",["机械设计","机械制造","机电一体化","车辆工程"],[],[],[],[],["机械","制造","设计"],C.eng);
+  N("470","eng",1,"动力与电气工程","Power & Electrical Engineering","⚡","研究能量转换、传输和电气系统的技术科学。",["工程热物理","动力机械","电气工程","电力系统"],[],[],[],[],["动力","电气","电力"],C.eng);
+  N("480","eng",1,"能源科学技术","Energy Science & Technology","🔋","研究能源开发、转换、存储和高效利用的技术。",["可再生能源","核能","氢能","储能","节能"],[],[],[],[],["能源","新能源","储能"],C.eng);
+  N("490","eng",1,"核科学技术","Nuclear Science & Technology","☢️","研究核反应、辐射应用和核安全的技术科学。",["核物理","反应堆工程","核安全","辐射防护","同位素"],[],[],[],[],["核","辐射","反应堆"],C.eng);
+  N("510","eng",1,"电子与通信技术","Electronics & Communication","📡","研究电子器件、电路系统和信息传输的技术科学。",["微电子","信号处理","通信系统","雷达","光电子"],[],[],[],[],["电子","通信","信号"],C.eng);
+  N("520","eng",1,"计算机科学技术","Computer Science & Technology","💻","研究计算系统、软件和网络的技术科学。",["计算机系统","软件工程","网络技术","信息安全","人工智能"],[{name_zh:"图灵",name_en:"Turing",contribution:"图灵机"},{name_zh:"冯·诺依曼",name_en:"von Neumann",contribution:"冯·诺依曼架构"}],[],[],[],["计算机","软件","网络"],C.eng);
+  N("520:ai","520",2,"人工智能","AI","🤖","",["机器学习","深度学习","NLP","计算机视觉","强化学习"],[],[],[],[],[],C.eng);
+  N("520:software","520",2,"软件工程","Software Engineering","🖥️","",["需求分析","设计模式","测试","DevOps","架构"],[],[],[],[],[],C.eng);
+  N("530","eng",1,"化学工程","Chemical Engineering","🏭","研究化学工业过程及其设备设计与优化的技术科学。",["传递过程","反应工程","分离工程","化工系统工程"],[],[],[],[],["化工","过程","分离"],C.eng);
+  N("535","eng",1,"产品应用相关工程与技术","Product Application Engineering","📦","研究产品设计、制造工艺和质量控制的工程领域。",["仪器仪表","产品质量工程","工业工程","包装工程"],[],[],[],[],["产品","质量","仪器"],C.eng);
+  N("540","eng",1,"纺织科学技术","Textile Science & Technology","🧵","研究纤维、纺纱、织造和染整的技术科学。",["纺织材料","纺纱","织造","染整","服装工程"],[],[],[],[],["纺织","服装","纤维"],C.eng);
+  N("550","eng",1,"食品科学技术","Food Science & Technology","🍎","研究食品加工、保藏、安全和营养的技术科学。",["食品加工","食品安全","食品营养","食品添加剂"],[],[],[],[],["食品","加工","安全"],C.eng);
+  N("560","eng",1,"土木建筑工程","Civil & Building Engineering","🏗️","研究基础设施和建筑的设计、建造和维护。",["结构工程","岩土工程","市政工程","建筑学","防灾"],[],[],[],[],["土木","建筑","结构"],C.eng);
+  N("570","eng",1,"水利工程","Hydraulic Engineering","💧","研究水资源开发利用和水工程建设的学科。",["水文学","水工结构","水力学","水资源","防洪"],[],[],[],[],["水利","水文","防洪"],C.eng);
+  N("580","eng",1,"交通运输工程","Transportation Engineering","🚄","研究交通系统规划、设计、运营和管理。",["道路工程","铁道工程","交通规划","物流工程","智能交通"],[],[],[],[],["交通","运输","物流"],C.eng);
+  N("590","eng",1,"航空、航天科学技术","Aeronautics & Astronautics","🚀","研究飞行器设计、推进和空间探测的技术科学。",["空气动力学","飞行器设计","推进技术","航天技术","导航"],[],[],[],[],["航空","航天","飞行"],C.eng);
+  N("610","eng",1,"环境科学技术及资源科学技术","Environmental Science & Technology","🌱","研究环境保护、污染治理和资源循环利用。",["环境工程","环境化学","环境生态","清洁生产","循环经济"],[],[],[],[],["环境","污染","资源"],C.eng);
+  N("620","eng",1,"安全科学技术","Safety Science & Technology","🛡️","研究事故预防、灾害控制和公共安全的技术科学。",["安全工程","消防工程","灾害防治","应急管理","职业安全"],[],[],[],[],["安全","消防","应急"],C.eng);
+  N("630","eng",1,"管理学","Management Science","📊","研究组织管理、决策优化和治理的科学。",["管理理论","战略管理","人力资源","信息管理","公共管理"],[{name_zh:"德鲁克",name_en:"Drucker",contribution:"现代管理学之父"}],[],[],[],["管理","组织","决策"],C.eng);
+
+  // ═══ E. 人文与社会科学 (710~910) ═══
+  N("hum",null,0,"人文与社会科学","Humanities & Social Sciences","📜","研究人类精神文化和社会运行的学科门类。",[],[],[],[],[],C.hum);
+  N("710","hum",1,"马克思主义","Marxism","⭐","研究马克思主义基本理论及其发展的学科。",["马克思主义哲学","政治经济学","科学社会主义","马克思主义中国化"],[{name_zh:"马克思",name_en:"Marx",contribution:"《资本论》"}],[],[],[],["马克思主义","社会主义"],C.hum);
+  N("720","hum",1,"哲学","Philosophy","🤔","以理性批判方式探索存在、知识、价值等根本问题的学科。",["形而上学","认识论","伦理学","美学","逻辑学"],[{name_zh:"柏拉图",name_en:"Plato",contribution:"理念论"},{name_zh:"康德",name_en:"Kant",contribution:"批判哲学"},{name_zh:"尼采",name_en:"Nietzsche",contribution:"超人哲学"}],[],[],[],["哲学","智慧","存在"],C.hum);
+  N("720:ethics","720",2,"伦理学","Ethics","⚖️","",["功利主义","义务论","德性伦理","应用伦理"],[],[],[],[],[],C.hum);
+  N("720:logic","720",2,"逻辑学","Logic","🔍","",["命题逻辑","谓词逻辑","模态逻辑","非形式逻辑"],[{name_zh:"哥德尔",name_en:"Gödel",contribution:"不完备定理"}],[],[],[],[],C.hum);
+  N("730","hum",1,"宗教学","Religious Studies","🕉️","以客观方法研究宗教现象和信仰体系的学科。",["宗教哲学","宗教史","宗教社会学","宗教心理学"],[{name_zh:"韦伯",name_en:"Weber",contribution:"宗教社会学"}],[],[],[],["宗教","信仰","神学"],C.hum);
+  N("740","hum",1,"语言学","Linguistics","🗣️","科学地研究人类语言的结构、功能和演化的学科。",["语音学","语法学","语义学","语用学","历史语言学"],[{name_zh:"索绪尔",name_en:"Saussure",contribution:"结构主义语言学"},{name_zh:"乔姆斯基",name_en:"Chomsky",contribution:"生成语法"}],[],[],[],["语言","语法","语音"],C.hum);
+  N("750","hum",1,"文学","Literature","📚","以语言为媒介表达思想情感和创造艺术形象的学科。",["中国文学","外国文学","文艺理论","比较文学"],[{name_zh:"曹雪芹",name_en:"Cao Xueqin",contribution:"《红楼梦》"},{name_zh:"莎士比亚",name_en:"Shakespeare",contribution:"英语文学巅峰"}],[],[],[],["文学","诗歌","小说"],C.hum);
+  N("760","hum",1,"艺术学","Art Studies","🎨","研究艺术创作、艺术理论和艺术史的学科。",["美术学","音乐学","设计学","影视学","舞蹈学"],[{name_zh:"达芬奇",name_en:"Da Vinci",contribution:"文艺复兴全才"}],[],[],[],["艺术","美术","音乐"],C.hum);
+  N("770","hum",1,"历史学","History","📖","研究人类社会历史过程及其规律的科学。",["中国史","世界史","史学理论","考古学","专门史"],[{name_zh:"司马迁",name_en:"Sima Qian",contribution:"《史记》"}],[],[],[],["历史","文明","考古"],C.hum);
+  N("780","hum",1,"考古学","Archaeology","⛏️","通过物质遗存研究人类历史的学科。",["史前考古","历史考古","田野考古","科技考古"],[],[],[],[],["考古","遗址","文物"],C.hum);
+  N("790","hum",1,"经济学","Economics","💰","研究稀缺资源配置、市场运行和经济规律的学科。",["微观经济","宏观经济","计量经济","发展经济","金融学"],[{name_zh:"亚当·斯密",name_en:"Adam Smith",contribution:"《国富论》"},{name_zh:"凯恩斯",name_en:"Keynes",contribution:"宏观经济学"}],[],[],[],["经济","市场","金融"],C.hum);
+  N("790:micro","790",2,"微观经济学","Microeconomics","🔎","",["消费者理论","企业理论","博弈论","信息经济学"],[],[],[],[],[],C.hum);
+  N("790:macro","790",2,"宏观经济学","Macroeconomics","🏛️","",["GDP","通胀","失业","货币政策","经济增长"],[],[],[],[],[],C.hum);
+  N("810","hum",1,"政治学","Political Science","🏛️","研究政治制度、权力运作和治理方式的学科。",["政治理论","比较政治","国际关系","公共行政","政治学方法论"],[{name_zh:"马基雅维利",name_en:"Machiavelli",contribution:"《君主论》"},{name_zh:"洛克",name_en:"Locke",contribution:"社会契约论"}],[],[],[],["政治","政府","治理"],C.hum);
+  N("820","hum",1,"法学","Law","⚖️","研究法律规范、制度和实践的学科。",["宪法学","民法学","刑法学","行政法学","国际法学"],[{name_zh:"孟德斯鸠",name_en:"Montesquieu",contribution:"三权分立"}],[],[],[],["法律","司法","宪法"],C.hum);
+  N("830","hum",1,"军事学","Military Science","🎖️","研究战争规律、国防建设和军队指挥的学科。",["军事思想","战略学","战役学","战术学","国防经济"],[{name_zh:"孙武",name_en:"Sun Tzu",contribution:"《孙子兵法》"}],[],[],[],["军事","国防","战略"],C.hum);
+  N("840","hum",1,"社会学","Sociology","👥","研究社会结构、社会关系和社会变迁的学科。",["社会理论","社会分层","人口学","社会研究方法"],[{name_zh:"韦伯",name_en:"Weber",contribution:"社会行动理论"},{name_zh:"涂尔干",name_en:"Durkheim",contribution:"自杀论"}],[],[],[],["社会","结构","变迁"],C.hum);
+  N("850","hum",1,"民族学与文化学","Ethnology & Cultural Studies","🗿","研究民族、文化及其发展规律的学科。",["民族学","文化人类学","民俗学","文化研究"],[{name_zh:"博厄斯",name_en:"Boas",contribution:"美国人类学之父"}],[],[],[],["民族","文化","人类学"],C.hum);
+  N("860","hum",1,"新闻学与传播学","Journalism & Communication","📰","研究信息传播、媒介运作和舆论规律的学科。",["新闻学","传播理论","新媒体","舆论学","媒介经济"],[{name_zh:"麦克卢汉",name_en:"McLuhan",contribution:"媒介即讯息"}],[],[],[],["新闻","传播","媒体"],C.hum);
+  N("870","hum",1,"图书馆、情报与文献学","Library, Information & Documentation","📚","研究知识组织、信息检索和文献管理的学科。",["图书馆学","情报学","文献学","信息检索","知识管理"],[],[],[],[],["图书馆","情报","文献"],C.hum);
+  N("880","hum",1,"教育学","Education","📖","研究教育现象、教育问题和教育规律的学科。",["教育原理","课程论","教学论","教育心理学","教育技术"],[{name_zh:"杜威",name_en:"Dewey",contribution:"进步主义教育"}],[],[],[],["教育","教学","学习"],C.hum);
+  N("890","hum",1,"体育科学","Sports Science","⚽","研究体育现象、运动规律和健康促进的学科。",["体育理论","运动训练","运动生理","体育教育"],[],[],[],[],["体育","运动","训练"],C.hum);
+  N("910","hum",1,"统计学","Statistics","📊","研究数据收集、分析和推断的科学方法。",["数理统计","应用统计","生物统计","经济统计","数据科学"],[{name_zh:"费希尔",name_en:"Fisher",contribution:"现代统计学奠基人"}],[],[],[],["统计","数据","推断"],C.hum);
+
+  // ═══ 交叉连接 ═══
+  X("110","140","数学物理","strong");X("110","520","计算数学","strong");X("110","910","数理统计","strong");
+  X("120","520","信息科学","strong");X("130","460","工程力学","strong");X("140:quantum","150:physical","量子化学","strong");
+  X("150:organic","180:genetics","生物化学","strong");X("180:ecology","610","生态与环境","strong");
+  X("190","720","心理学哲学","medium");X("190","840","社会心理学","medium");
+  X("210","610","农业环境","medium");X("320","310","临床与基础","strong");X("350","150","药物化学","strong");
+  X("360","320","中西医结合","medium");X("430","150","材料化学","strong");X("460","470","机械与动力","medium");
+  X("480","610","能源与环境","strong");X("490","480","核能","strong");X("510","520","信息电子","strong");
+  X("520:ai","190","认知与AI","strong");X("520:ai","720","AI伦理","medium");
+  X("560","570","土木与水利","medium");X("580","560","交通土建","medium");
+  X("630","790","管理经济","strong");X("710","790","马克思主义经济学","medium");
+  X("720:logic","110","数理逻辑","strong");X("720:ethics","820","法理学","medium");
+  X("740","520:ai","计算语言学","medium");X("790","840","经济社会学","strong");
+  X("790:macro","910","经济统计","strong");X("820","810","宪法与政治","medium");
+  X("850","840","民族与社会","strong");X("860","840","传播与社会","medium");
+  X("870","520","数字图书馆","medium");X("880","190","教育心理学","strong");
+
+  return {nodes,crossConnections,categories:CONFIG.categories};
+})();
+
+// ============================================================
+// D3 FORCE SIMULATION
+// ============================================================
+const nodeList = Object.values(DATA.nodes);
+const parentChildLinks = [];
+const crossLinks = [];
+
+nodeList.forEach(n=>{
+  n.children.forEach(cid=>{parentChildLinks.push({source:n.id,target:cid,type:'tree'});});
+});
+DATA.crossConnections.forEach(x=>{crossLinks.push({...x,type:'cross'});});
+
+const allLinks = [...parentChildLinks,...crossLinks];
+
+// Center
+const svg = d3.select("#graph-svg");
+const width = ()=>document.getElementById("graph-container").clientWidth;
+const height = ()=>document.getElementById("graph-container").clientHeight;
+
+const g = svg.append("g");
+
+// Zoom
+const zoom = d3.zoom().scaleExtent([0.15,4]).on("zoom",(e)=>{
+  g.attr("transform",e.transform);
+  adjustLabels(e.transform.k);
+});
+svg.call(zoom);
+
+// Category sector background arcs
+const categoryGroup = g.append("g").attr("class","cat-sectors");
+const crossLinkGroup = g.append("g").attr("class","cross-links");
+const linkGroup = g.append("g").attr("class","links");
+const nodeGroup = g.append("g").attr("class","nodes");
+const labelGroup = g.append("g").attr("class","labels");
+
+// Force simulation — starts with only visible nodes
+const simulation = d3.forceSimulation()
+  .force("link",d3.forceLink([]).id(d=>d.id).distance(d=>d.type==='cross'?200:80).strength(d=>d.type==='cross'?0.06:0.35))
+  .force("charge",d3.forceManyBody().strength(-300))
+  .force("center",d3.forceCenter(width()/2,height()/2))
+  .force("collision",d3.forceCollide().radius(16));
+
+// Sector positioning
+function sectorForce(alpha){
+  const cx=width()/2,cy=height()/2;
+  const cats=CONFIG.categories;
+  simulation.nodes().forEach(n=>{
+    let catId=n.id;
+    while(DATA.nodes[catId]&&DATA.nodes[catId].level>0){catId=DATA.nodes[catId].parent;}
+    const ci=cats.findIndex(c=>c.id===catId);
+    if(ci<0)return;
+    const angle=(ci/cats.length)*2*Math.PI + Math.PI/cats.length;
+    const dist=120 + n.level*90;
+    const tx=cx+Math.cos(angle)*dist;
+    const ty=cy+Math.sin(angle)*dist;
+    n.vx+=(tx-n.x)*alpha*0.03;
+    n.vy+=(ty-n.y)*alpha*0.03;
+  });
+}
+simulation.force("sector",sectorForce);
+
+// Drag
+const drag = d3.drag()
+  .on("start",(e,d)=>{if(!e.active)simulation.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;})
+  .on("drag",(e,d)=>{d.fx=e.x;d.fy=e.y;})
+  .on("end",(e,d)=>{if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;});
+
+// ============================================================
+// DYNAMIC RENDER — rebuilds when expand/collapse changes visibility
+// ============================================================
+let linkEls,crossLinkEls,nodeEls,labelEls;
+
+function rebuildGraph(){
+  const vnodes = getVisibleNodeList();
+  const vlinks = getVisibleLinks();
+  const vcross = getVisibleCrossLinks();
+
+  // Links
+  linkEls = linkGroup.selectAll("line").data(vlinks,d=>d.source.id+'-'+d.target.id)
+    .join("line").attr("class","link");
+
+  // Cross links
+  crossLinkEls = crossLinkGroup.selectAll("path").data(vcross,d=>d.source.id+'-'+d.target.id)
+    .join("path").attr("class","cross-link")
+    .style("stroke",d=>{const sc=DATA.nodes[d.source.id||d.source];return sc?sc.color:"#555";});
+
+  // Nodes
+  nodeEls = nodeGroup.selectAll("circle").data(vnodes,d=>d.id)
+    .join(
+      enter => enter.append("circle").attr("class","node").attr("r",0)
+        .call(drag)
+        .on("mouseenter",handleMouseEnter).on("mouseleave",handleMouseLeave)
+        .on("click",handleClick).on("dblclick",handleDblClick)
+        .on("contextmenu",handleContextMenu)
+        .transition().duration(400).attr("r",d=>d.level===0?18:10),
+      update => update,
+      exit => exit.transition().duration(300).attr("r",0).remove()
+    )
+    .style("fill",d=>d.level===0?(d.color||"#555"):litNodes.has(d.id)?(d.color||"#555"):"#333")
+    .style("stroke",d=>d.level===0?(d.color||"#555"):litNodes.has(d.id)?(d.color||"#555"):"#444")
+    .attr("stroke-width",d=>d.level===0?2.5:1.5);
+
+  // Labels
+  labelEls = labelGroup.selectAll("text").data(vnodes.filter(d=>d.level<=2),d=>d.id)
+    .join(
+      enter => enter.append("text").attr("class","node-label").style("opacity",0)
+        .text(d=>d.name_zh.slice(0,8))
+        .transition().duration(400).style("opacity",1),
+      update => update,
+      exit => exit.transition().duration(300).style("opacity",0).remove()
+    )
+    .style("fill",d=>d.level===0?(d.color||"#888"):litNodes.has(d.id)?(d.color||"var(--text-primary)"):"#555");
+
+  // Rebind simulation
+  simulation.nodes(vnodes);
+  simulation.force("link").links(vlinks.concat(vcross));
+  simulation.alpha(0.4).restart();
+
+  updateStyles();
+  updateExpandIndicators();
+}
+
+function updateStyles(){
+  nodeEls
+    .classed("unlit",d=>d.level>0&&!litNodes.has(d.id))
+    .classed("lit",d=>d.level>0&&litNodes.has(d.id))
+    .style("fill",d=>{if(d.level===0)return d.color||"#555";return litNodes.has(d.id)?(d.color||"#555"):"#333";})
+    .style("stroke",d=>{if(d.level===0)return d.color||"#555";return litNodes.has(d.id)?(d.color||"#555"):"#444";})
+    .attr("r",d=>{if(d.level===0)return 18;return litNodes.has(d.id)?11:9;});
+  labelEls
+    .classed("lit",d=>litNodes.has(d.id))
+    .style("fill",d=>{if(d.level===0)return d.color||"#888";return litNodes.has(d.id)?(d.color||"var(--text-primary)"):"#555";})
+    .classed("hidden",d=>viewSettings.showOnlyLit&&!litNodes.has(d.id));
+  linkEls.attr("stroke-opacity",d=>{const srcLit=litNodes.has(d.source.id||d.source);const tgtLit=litNodes.has(d.target.id||d.target);return viewSettings.showOnlyLit?(srcLit&&tgtLit?0.5:0.05):0.5;});
+  crossLinkEls.style("display",viewSettings.showCrossConnections?"block":"none");
+}
+
+// Expand indicator — show "+" on nodes with hidden children
+function updateExpandIndicators(){
+  nodeEls.each(function(d){
+    const el = d3.select(this);
+    const has = hasHiddenChildren(d.id);
+    if(has && d.level>0){
+      // Add a subtle ring to indicate expandable
+      el.style("stroke-dasharray","4 2");
+    }else{
+      el.style("stroke-dasharray",null);
+    }
+  });
+}
+
+// ============================================================
+// INTERACTIONS
+// ============================================================
+function handleMouseEnter(e,d){
+  d3.select("#tooltip").classed("visible",true)
+    .html(`<div class="tt-name">${d.emoji} ${d.name_zh}</div><div class="tt-en">${d.name_en}</div><div class="tt-status">${litNodes.has(d.id)?'✅ 已点亮':'⬜ 未点亮'} | 子学科: ${d.children.length}个</div>`);
+  const container=document.getElementById("graph-container");
+  d3.select("#tooltip").style("left",(e.clientX+16)+"px").style("top",(e.clientY-16)+"px");
+}
+function handleMouseLeave(){
+  d3.select("#tooltip").classed("visible",false);
+}
+function handleClick(e,d){
+  if(d3.event&&d3.event.defaultPrevented)return;
+
+  // In focus mode: clicking a child drills deeper
+  if(focusNodeId && d.id !== focusNodeId && d.children && d.children.length > 0){
+    focusNodeId = d.id;
+    expandedNodes.clear();
+    rebuildGraph();
+    updateBreadcrumb();
+    return;
+  }
+
+  // Toggle: if already expanded, collapse
+  if(expandedNodes.has(d.id)){
+    collapseNode(d.id);
+    return;
+  }
+  // If node has hidden children, expand it
+  if(hasHiddenChildren(d.id)){
+    expandNode(d.id);
+    return;
+  }
+  // Leaf node or no children to show: show detail panel
+  selectedNodeId=d.id;
+  showDetailPanel(d);
+}
+
+function enterFocusMode(nodeId){
+  focusNodeId = nodeId;
+  expandedNodes.clear();
+  selectedNodeId = null;
+  document.getElementById("detail-panel").classList.remove("open");
+  document.getElementById("graph-container").classList.remove("panel-open");
+  rebuildGraph();
+  updateBreadcrumb();
+}
+function exitFocusMode(){
+  focusNodeId = null;
+  expandedNodes.clear();
+  rebuildGraph();
+  updateBreadcrumb();
+}
+function updateBreadcrumb(){
+  const bar = document.getElementById("breadcrumb-bar");
+  const path = document.getElementById("breadcrumb-path");
+  const gcont = document.getElementById("graph-container");
+  if(!focusNodeId){
+    bar.style.display = "none";
+    gcont.style.top = "48px";
+    return;
+  }
+  bar.style.display = "flex";
+  gcont.style.top = "80px";
+  // Build breadcrumb from root to focus
+  const chain = [];
+  let p = focusNodeId;
+  while(p && DATA.nodes[p]){
+    chain.unshift(DATA.nodes[p]);
+    p = DATA.nodes[p].parent;
+  }
+  path.innerHTML = chain.map((n,i)=>{
+    if(i === chain.length-1) return `<strong>${n.emoji} ${n.name_zh}</strong>`;
+    return `<span style="cursor:pointer;color:var(--accent)" onclick="focusNodeId='${n.id}';expandedNodes.clear();rebuildGraph();updateBreadcrumb()">${n.emoji} ${n.name_zh}</span>`;
+  }).join(' <span style="color:var(--text-muted)">▸</span> ');
+  // Add back button if not at top
+  if(chain.length > 1){
+    path.innerHTML = `<span style="cursor:pointer;color:var(--text-secondary)" onclick="exitFocusMode()">↩ 返回总览</span> <span style="color:var(--text-muted)">|</span> ` + path.innerHTML;
+  }
+}
+
+function expandNode(id){
+  expandedNodes.add(id);
+  localStorage.setItem('hkt_expanded',JSON.stringify([...expandedNodes]));
+  rebuildGraph();
+}
+function collapseNode(id){
+  expandedNodes.delete(id);
+  // Also collapse all descendants
+  const removeDescendants = (nid)=>{
+    const node = DATA.nodes[nid];
+    if(node&&node.children){
+      node.children.forEach(cid=>{
+        expandedNodes.delete(cid);
+        removeDescendants(cid);
+      });
+    }
+  };
+  removeDescendants(id);
+  localStorage.setItem('hkt_expanded',JSON.stringify([...expandedNodes]));
+  rebuildGraph();
+}
+function handleDblClick(e,d){
+  toggleLit(d.id);
+}
+function toggleLit(id,recursive=false){
+  if(litNodes.has(id)){litNodes.delete(id);delete litTimestamps[id];}
+  else{litNodes.add(id);litTimestamps[id]=Date.now();}
+  if(recursive){
+    const node=DATA.nodes[id];
+    if(node&&node.children){
+      node.children.forEach(cid=>toggleLit(cid,true));
+    }
+  }
+  updateStyles();
+  updateStats();
+  if(selectedNodeId===id)showDetailPanel(DATA.nodes[id]);
+  saveState();
+}
+
+// Context menu
+function handleContextMenu(e,d){
+  e.preventDefault();
+  const menu=document.getElementById("context-menu");
+  const hasHidden = hasHiddenChildren(d.id);
+  const isExpanded = expandedNodes.has(d.id);
+  const hasChildren = d.children && d.children.length > 0;
+  let items = '';
+  if(hasChildren) items += `<div class="ctx-item" data-action="focus">🔍 聚焦钻取</div>`;
+  if(focusNodeId) items += `<div class="ctx-item" data-action="unfocus">↩ 返回总览</div>`;
+  if(hasHidden && !isExpanded) items += `<div class="ctx-item" data-action="expand">📂 展开子学科</div>`;
+  if(isExpanded) items += `<div class="ctx-item" data-action="collapse">📁 收起子学科</div>`;
+  items += `<div class="ctx-item" data-action="lit">${litNodes.has(d.id)?'🔓 熄灭':'💡 点亮'} ${d.name_zh}</div>`;
+  items += `<div class="ctx-item" data-action="litChildren">✨ 递归点亮全部子学科</div>`;
+  items += `<div class="ctx-item" data-action="wikipedia">🌐 打开 Wikipedia</div>`;
+  menu.innerHTML = items;
+  menu.style.display="block";
+  menu.style.left=e.clientX+"px";
+  menu.style.top=e.clientY+"px";
+  menu.onclick=(ev)=>{
+    const action=ev.target.closest(".ctx-item")?.dataset.action;
+    if(action==="focus"){enterFocusMode(d.id);}
+    else if(action==="unfocus"){exitFocusMode();}
+    else if(action==="expand"){expandNode(d.id);}
+    else if(action==="collapse"){collapseNode(d.id);}
+    else if(action==="lit"){toggleLit(d.id);}
+    else if(action==="litChildren"){toggleLit(d.id,true);}
+    else if(action==="wikipedia"){window.open(`https://zh.wikipedia.org/wiki/${encodeURIComponent(d.name_zh)}`,"_blank");}
+    menu.style.display="none";
+  };
+}
+document.addEventListener("click",()=>{document.getElementById("context-menu").style.display="none";});
+
+// ============================================================
+// DETAIL PANEL
+// ============================================================
+function showDetailPanel(node){
+  const panel=document.getElementById("detail-panel");
+  const container=document.getElementById("graph-container");
+  const content=document.getElementById("panel-content");
+  const isLit=litNodes.has(node.id);
+  const litTime=litTimestamps[node.id];
+
+  let childrenHTML="";
+  if(node.children&&node.children.length>0){
+    childrenHTML=`<section><h3>📂 子学科 (${node.children.length})</h3><div class="concept-tags">`;
+    node.children.forEach(cid=>{
+      const c=DATA.nodes[cid];
+      if(c)childrenHTML+=`<span class="concept-tag" style="cursor:pointer" onclick="showDetailPanel(DATA.nodes['${cid}'])">${c.emoji} ${c.name_zh}</span>`;
+    });
+    childrenHTML+=`</div></section>`;
+  }
+
+  let conceptsHTML="";
+  if(node.keyConcepts&&node.keyConcepts.length>0){
+    conceptsHTML=`<section><h3>💡 核心概念</h3><div class="concept-tags">`;
+    node.keyConcepts.forEach(k=>{conceptsHTML+=`<span class="concept-tag">${k}</span>`;});
+    conceptsHTML+=`</div></section>`;
+  }
+
+  let figuresHTML="";
+  if(node.famousFigures&&node.famousFigures.length>0){
+    figuresHTML=`<section><h3>👤 重要人物</h3><ul class="figures-list">`;
+    node.famousFigures.forEach(f=>{figuresHTML+=`<li><span class="fig-name">${f.name_zh}</span> (${f.name_en}) — ${f.contribution}</li>`;});
+    figuresHTML+=`</ul></section>`;
+  }
+
+  let pathHTML="";
+  if(node.learningPath&&node.learningPath.length>0){
+    pathHTML=`<section><h3>🛤️ 推荐学习路径</h3><ol style="padding-left:20px;font-size:13px;color:var(--text-secondary)">`;
+    node.learningPath.forEach(p=>{pathHTML+=`<li style="margin:4px 0">${p}</li>`;});
+    pathHTML+=`</ol></section>`;
+  }
+
+  let resourcesHTML="";
+  if(node.resources&&node.resources.length>0){
+    resourcesHTML=`<section><h3>📚 推荐资源</h3>`;
+    node.resources.forEach(r=>{resourcesHTML+=`<a class="resource-item">${r.type==='book'?'📖':r.type==='course'?'🎓':'🎬'} ${r.title}</a>`;});
+    resourcesHTML+=`</section>`;
+  }
+
+  let crossRefs=[];
+  DATA.crossConnections.forEach(x=>{
+    if(x.source===node.id)crossRefs.push({target:x.target,label:x.label_zh});
+    if(x.target===node.id)crossRefs.push({target:x.source,label:x.label_zh});
+  });
+  let crossHTML="";
+  if(crossRefs.length>0){
+    crossHTML=`<section><h3>🔗 交叉学科连接</h3><div class="concept-tags">`;
+    crossRefs.forEach(x=>{
+      const tn=DATA.nodes[x.target];
+      crossHTML+=`<span class="concept-tag" style="cursor:pointer" onclick="showDetailPanel(DATA.nodes['${x.target}'])">${tn?tn.emoji:''} ${x.label||(tn?tn.name_zh:'')}</span>`;
+    });
+    crossHTML+=`</div></section>`;
+  }
+
+  content.innerHTML=`
+    <span class="node-emoji">${node.emoji||'📚'}</span>
+    <div class="node-name">${node.name_zh}</div>
+    <div class="node-name-en">${node.name_en}</div>
+    <div class="lit-badge ${isLit?'lit':'unlit'}">${isLit?(litTime?'✅ '+new Date(litTime).toLocaleDateString('zh-CN'):'✅ 已点亮'):'⬜ 未点亮'}</div>
+    ${node.description_zh?`<section><h3>📖 学科概述</h3><p style="font-size:14px;line-height:1.7;color:var(--text-secondary)">${node.description_zh}</p></section>`:''}
+    ${conceptsHTML}
+    ${figuresHTML}
+    ${pathHTML}
+    ${crossHTML}
+    ${childrenHTML}
+    ${resourcesHTML}
+    <button class="btn btn-wiki" onclick="window.open('https://zh.wikipedia.org/wiki/${encodeURIComponent(node.name_zh)}','_blank')">📖 在 Wikipedia 中查看</button>
+    <button class="btn btn-secondary" onclick="toggleLit('${node.id}');showDetailPanel(DATA.nodes['${node.id}']);">${isLit?'🔓 熄灭此学科':'💡 点亮此学科'}</button>
+  `;
+
+  panel.classList.add("open");
+  container.classList.add("panel-open");
+  document.getElementById("panel-close").onclick=()=>{panel.classList.remove("open");container.classList.remove("panel-open");};
+  panel.scrollTop=0;
+}
+
+// ============================================================
+// SEARCH
+// ============================================================
+let searchTimeout;
+document.getElementById("search-input").addEventListener("input",function(){
+  clearTimeout(searchTimeout);
+  const q=this.value.trim().toLowerCase();
+  const clearBtn=document.getElementById("search-clear");
+  clearBtn.classList.toggle("visible",q.length>0);
+  searchTimeout=setTimeout(()=>filterNodes(q),200);
+});
+document.getElementById("search-clear").addEventListener("click",function(){
+  document.getElementById("search-input").value="";
+  this.classList.remove("visible");
+  filterNodes("");
+});
+
+function filterNodes(query){
+  if(!query){
+    // Restore normal state
+    nodeEls.style("opacity",null).attr("r",d=>d.level===0?18:litNodes.has(d.id)?11:9);
+    labelEls.style("opacity",null).classed("hidden",d=>viewSettings.showOnlyLit&&!litNodes.has(d.id));
+    updateStyles();
+    return;
+  }
+  nodeList.forEach(n=>{
+    const match=(n.name_zh+n.name_en+(n.tags||[]).join("")+(n.keyConcepts||[]).join("")).toLowerCase().includes(query);
+    const el=nodeEls.filter(d=>d.id===n.id);
+    const lb=labelEls.filter(d=>d.id===n.id);
+    if(match){
+      el.style("opacity",1).attr("r",d=>d.level===0?20:14);
+      lb.style("opacity",1).classed("hidden",false);
+    }else{
+      el.style("opacity",0.12);
+      lb.style("opacity",0);
+    }
+  });
+}
+
+// ============================================================
+// KEYBOARD
+// ============================================================
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT")return;
+  switch(e.key.toLowerCase()){
+    case "l":viewSettings.showOnlyLit=!viewSettings.showOnlyLit;updateStyles();saveState();showToast(viewSettings.showOnlyLit?"只显示已点亮学科":"显示全部学科");break;
+    case "r":svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity);break;
+    case "f":if(selectedNodeId&&DATA.nodes[selectedNodeId]){const n=DATA.nodes[selectedNodeId];svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate(width()/2-n.x,height()/2-n.y).scale(1.5));}break;
+    case "escape":document.getElementById("detail-panel").classList.remove("open");document.getElementById("graph-container").classList.remove("panel-open");showToast("");break;
+  }
+});
+
+// ============================================================
+// LEGEND & STATS
+// ============================================================
+function buildLegend(){
+  const container=document.getElementById("legend-cats");
+  const totalLeaves=nodeList.filter(n=>n.children.length===0).length;
+  CONFIG.categories.forEach(cat=>{
+    const catNodes=nodeList.filter(n=>{
+      let p=n.id;
+      while(DATA.nodes[p]&&DATA.nodes[p].level>0){p=DATA.nodes[p].parent;}
+      return p===cat.id;
+    });
+    const litCount=catNodes.filter(n=>litNodes.has(n.id)).length;
+    const leafNodes=catNodes.filter(n=>n.children.length===0);
+    const litLeaves=leafNodes.filter(n=>litNodes.has(n.id)).length;
+    const div=document.createElement("div");
+    div.className="cat-item";
+    div.innerHTML=`<span class="cat-dot" style="background:${cat.color}"></span>${cat.emoji} ${cat.name_zh} <span class="cat-progress">${litLeaves}/${leafNodes.length}</span>`;
+    div.onclick=()=>toggleCategory(cat.id);
+    container.appendChild(div);
+  });
+}
+function toggleCategory(catId){
+  const catNodes=nodeList.filter(n=>{
+    let p=n.id;
+    while(DATA.nodes[p]&&DATA.nodes[p].level>0){p=DATA.nodes[p].parent;}
+    return p===catId;
+  });
+  const allLit=catNodes.every(n=>litNodes.has(n.id));
+  catNodes.forEach(n=>{if(allLit){litNodes.delete(n.id);delete litTimestamps[n.id];}else{litNodes.add(n.id);litTimestamps[n.id]=Date.now();}});
+  updateStyles();updateStats();saveState();
+}
+
+function updateStats(){
+  const visible = getVisibleNodeList();
+  const totalAll = nodeList.filter(n=>n.children.length===0).length;
+  const litLeaves = nodeList.filter(n=>litNodes.has(n.id)&&n.children.length===0).length;
+  document.getElementById("global-stats").textContent=`显示: ${visible.length}/${nodeList.length} | 点亮: ${litNodes.size}/${nodeList.length}`;
+  const pct=totalAll>0?Math.round(litLeaves/totalAll*100):0;
+  document.getElementById("progress-fill").style.width=pct+"%";
+  document.getElementById("progress-text").textContent=pct+"%";
+}
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+// Expose global for button
+window.exportState=function(){
+  const data={litNodes:[...litNodes],litTimestamps,exportDate:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="knowledge-tree-state.json";a.click();
+  showToast("✅ 进度已导出","success");
+};
+window.importState=function(){
+  const input=document.createElement("input");input.type="file";input.accept=".json";
+  input.onchange=e=>{
+    const file=e.target.files[0];
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const data=JSON.parse(ev.target.result);
+        if(data.litNodes&&Array.isArray(data.litNodes)){
+          litNodes=new Set(data.litNodes);
+          litTimestamps=data.litTimestamps||{};
+          saveState();updateStyles();updateStats();
+          showToast(`✅ 已导入 ${litNodes.size} 个点亮学科`,"success");
+        }
+      }catch(ex){showToast("❌ 导入失败：文件格式不正确");}
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg,type=""){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.className=type+" show";
+  clearTimeout(t._timeout);
+  t._timeout=setTimeout(()=>t.classList.remove("show"),2500);
+}
+
+// ============================================================
+// LABEL ADJUST
+// ============================================================
+function adjustLabels(k){
+  if(k<0.5){labelEls.style("display","none");}
+  else if(k<1.0){labelEls.style("display","block").style("font-size","9px");}
+  else{labelEls.style("display","block").style("font-size","11px");}
+}
+
+// ============================================================
+// ============================================================
+// BREADCRUMB & DEPTH CONTROLS
+// ============================================================
+document.getElementById("btn-depth-up").addEventListener("click",()=>{
+  if(maxVisibleDepth < 5) maxVisibleDepth++;
+  updateDepthLabel();
+  rebuildGraph();
+});
+document.getElementById("btn-depth-down").addEventListener("click",()=>{
+  if(maxVisibleDepth > 0) maxVisibleDepth--;
+  updateDepthLabel();
+  expandedNodes.clear();
+  rebuildGraph();
+});
+function updateDepthLabel(){
+  const lbl = document.getElementById("depth-label");
+  lbl.textContent = maxVisibleDepth === 0 ? "全部" : maxVisibleDepth+"层";
+}
+updateDepthLabel();
+updateBreadcrumb();
+
+// ============================================================
+// KEYBOARD: Esc to exit focus mode
+// ============================================================
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT")return;
+  if(e.key === "Escape" && focusNodeId){
+    exitFocusMode();
+    return;
+  }
+});
+
+// ============================================================
+// INIT
+// ============================================================
+rebuildGraph();
+buildLegend();
+updateStats();
+simulation.alpha(1).restart();
+
+// Stop after initial layout
+let tickCount=0;
+simulation.on("tick",()=>{
+  tickCount++;
+  linkEls.attr("x1",d=>d.source.x).attr("y1",d=>d.source.y)
+    .attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);
+  crossLinkEls.attr("d",d=>{
+    const sx=d.source.x||0,sy=d.source.y||0;
+    const tx=d.target.x||0,ty=d.target.y||0;
+    const dx=tx-sx,dy=ty-sy;
+    const dr=Math.sqrt(dx*dx+dy*dy)*1.5;
+    return `M${sx},${sy}A${dr},${dr} 0 0,1 ${tx},${ty}`;
+  });
+  nodeEls.attr("cx",d=>d.x).attr("cy",d=>d.y);
+  labelEls.attr("x",d=>d.x).attr("y",d=>d.y+16);
+  if(tickCount>400)simulation.alphaTarget(0).alpha(Math.min(simulation.alpha(),0.005));
+});
+
+// Handle resize
+window.addEventListener("resize",()=>{
+  simulation.force("center",d3.forceCenter(width()/2,height()/2));
+  simulation.force("x",d3.forceX(width()/2).strength(0.02));
+  simulation.force("y",d3.forceY(height()/2).strength(0.02));
+  simulation.alpha(0.1).restart();
+});
+</script>
+</body>
+</html>
